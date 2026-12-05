@@ -17,6 +17,9 @@ const videoFilter = [
 
 const fileInput = document.getElementById('file');
 const sample = document.getElementById('sample');
+const urlForm = document.getElementById('url-form');
+const urlInput = document.getElementById('source-url');
+const openUrl = document.getElementById('open-url');
 const stop = document.getElementById('stop');
 const expand = document.getElementById('expand');
 const stage = document.getElementById('stage');
@@ -30,6 +33,8 @@ let session;
 function updateControls() {
   sample.disabled = !context || Boolean(session);
   fileInput.disabled = !context || Boolean(session);
+  urlInput.disabled = fileInput.disabled;
+  openUrl.disabled = fileInput.disabled;
   stop.disabled = !session;
   expand.disabled = canvas.hidden || !stage.requestFullscreen;
 }
@@ -135,7 +140,7 @@ function displayChunk(current, chunk) {
   });
 }
 
-async function play(loadBytes) {
+async function play(loadBytes, loadingMessage = 'WebAssemblyデコーダーを起動しています…') {
   if (session) return;
   const current = { decoder: new FFmpeg(), audio: new AudioContext(), abort: new AbortController() };
   session = current;
@@ -144,7 +149,7 @@ async function play(loadBytes) {
   empty.hidden = false;
   expand.disabled = true;
   position.hidden = true;
-  state.textContent = 'WebAssemblyデコーダーを起動しています…';
+  state.textContent = loadingMessage;
   try {
     const { decoder, audio } = current;
     const [bytes] = await Promise.all([
@@ -205,6 +210,68 @@ fileInput.addEventListener('change', () => {
     return;
   }
   void play(async () => new Uint8Array(await file.arrayBuffer()));
+});
+
+async function fetchMedia(url, signal) {
+  let response;
+  try {
+    response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error('動画を取得できませんでした。URLと配布元のCORS設定を確認してください。');
+  }
+  if (!response.ok || !response.body) {
+    throw new Error(`動画を取得できませんでした（HTTP ${response.status}）。`);
+  }
+
+  const declaredSize = Number(response.headers.get('Content-Length'));
+  const contentType = response.headers.get('Content-Type') ?? '';
+  if (declaredSize > fileLimit || contentType.startsWith('text/html')) {
+    await response.body.cancel();
+    throw new Error(declaredSize > fileLimit
+      ? '200 MB以下のMP4を指定してください。'
+      : '動画ファイル（MP4）に直接つながるURLを指定してください。');
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > fileLimit) {
+        await reader.cancel();
+        throw new Error('200 MB以下のMP4を指定してください。');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+urlForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const url = new URL(urlInput.value.trim());
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    state.textContent = '認証情報を含まないHTTPSのMP4 URLを指定してください。';
+    return;
+  }
+  if (/(?:^|\.)youtube(?:-nocookie)?\.com$|(?:^|\.)youtu\.be$/.test(url.hostname)) {
+    state.textContent = 'YouTubeの視聴ページを開くURLです。配布元のMP4のURLを指定してください。';
+    return;
+  }
+  void play(signal => fetchMedia(url, signal), '動画とWebAssemblyデコーダーを読み込んでいます…');
 });
 
 stop.addEventListener('click', () => finish('停止しました。'));

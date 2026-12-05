@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/; worker-src 'self'; connect-src 'self' https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>画像で見る</title>
   <style>
     :root {
@@ -33,6 +33,10 @@
     .control:hover:not(:disabled) { filter: brightness(1.12); }
     .control:focus-visible { outline: .15rem solid #c5e7ff; outline-offset: .2rem; }
     .control:disabled { opacity: .45; cursor: default; }
+    .url-form { margin-bottom: 1rem; }
+    .url-form label { display: block; margin-bottom: .35rem; }
+    .url-form .controls { margin-bottom: 0; }
+    input[type="url"] { flex: 1 1 15rem; min-width: 0; justify-content: flex-start; cursor: text; }
     .stage {
       aspect-ratio: 16 / 9; display: grid; place-items: center;
       background: #080b0d; border: 1px solid var(--border); border-radius: .85rem;
@@ -68,6 +72,13 @@
       <button class="control" id="expand" type="button" disabled>全画面</button>
       <input id="file" type="file" accept="video/mp4,.mp4,.m4v" aria-label="MP4を選ぶ" disabled>
     </div>
+    <form class="url-form" id="url-form">
+      <label for="source-url">MP4の直接URL</label>
+      <div class="controls">
+        <input class="control" id="source-url" type="url" placeholder="https://example.com/video.mp4" autocomplete="off" spellcheck="false" required disabled>
+        <button class="control" id="open-url" type="submit" disabled>URLから再生</button>
+      </div>
+    </form>
     <div class="stage" id="stage">
       <canvas id="output" width="480" height="270" aria-label="デコードした映像" hidden></canvas>
       <div class="empty" id="empty">
@@ -78,7 +89,7 @@
     <progress id="position" aria-label="再生位置" max="1" value="0" hidden></progress>
     <div class="footer">
       <p id="state" role="status">待機中</p>
-      <p>MP4は200 MBまで。ファイルはMac内で処理します。</p>
+      <p>MP4は200 MBまで。動画はこのブラウザ内で処理します。</p>
     </div>
   </main>
   <script type="module" src="./player.mjs"></script>
