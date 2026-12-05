@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>画像で見る</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #121619;
+      color: #eef1ef;
+      --subtle: #b8c2be;
+      --border: #3b4846;
+      --accent: #acf0d3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 65rem); margin: 0 auto; padding: clamp(1.5rem, 5vw, 3.25rem) 0 2rem; }
+    header { margin-bottom: 1.5rem; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.2; letter-spacing: -.04em; }
+    p { margin: .7rem 0 0; line-height: 1.65; color: var(--subtle); }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1rem; }
+    button, input { font: inherit; }
+    .control {
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      min-height: 2.8rem; padding: .55rem .9rem; border-radius: .55rem;
+      border: 1px solid var(--border); color: inherit; background: #212a2a;
+      text-decoration: none; cursor: pointer;
+    }
+    .primary { background: var(--accent); color: #10261e; border-color: transparent; font-weight: 700; }
+    .control:hover:not(:disabled) { filter: brightness(1.12); }
+    .control:focus-visible { outline: .15rem solid #c5e7ff; outline-offset: .2rem; }
+    .control:disabled { opacity: .45; cursor: default; }
+    .stage {
+      aspect-ratio: 16 / 9; display: grid; place-items: center;
+      background: #080b0d; border: 1px solid var(--border); border-radius: .85rem;
+      overflow: hidden;
+    }
+    .stage:fullscreen { border: 0; border-radius: 0; }
+    canvas { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+    .empty { text-align: center; padding: 1rem; }
+    .empty strong { font-size: 1.15rem; }
+    .empty p { margin-top: .4rem; }
+    .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; }
+    .footer p { font-size: .9rem; }
+    #state { color: #eef1ef; }
+    progress { display: block; width: 100%; height: .5rem; margin-top: .8rem; accent-color: var(--accent); }
+    input[type="file"] { color: var(--subtle); min-width: 0; max-width: 100%; }
+    input[type="file"]::file-selector-button {
+      color: inherit; font: inherit; color: #eef1ef; background: #212a2a; cursor: pointer;
+      border: 1px solid var(--border); border-radius: .55rem; min-height: 2.8rem;
+      margin-right: .6rem; padding: .55rem .9rem;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>画像で見る</h1>
+      <p>MP4をWebAssemblyでデコードし、映像を1コマずつCanvasに描きます。</p>
+    </header>
+    <div class="controls" aria-label="再生の操作">
+      <button class="control primary" id="sample" type="button" disabled>サンプルを再生</button>
+      <button class="control" id="stop" type="button" disabled>停止</button>
+      <button class="control" id="expand" type="button" disabled>全画面</button>
+      <input id="file" type="file" accept="video/mp4,.mp4,.m4v" aria-label="MP4を選ぶ" disabled>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="output" width="480" height="270" aria-label="デコードした映像" hidden></canvas>
+      <div class="empty" id="empty">
+        <strong>サンプルまたはMP4を再生</strong>
+        <p>映像がここに表示されます。</p>
+      </div>
+    </div>
+    <progress id="position" aria-label="再生位置" max="1" value="0" hidden></progress>
+    <div class="footer">
+      <p id="state" role="status">待機中</p>
+      <p>MP4は200 MBまで。ファイルはMac内で処理します。</p>
+    </div>
+  </main>
+  <script type="module" src="./player.mjs"></script>
+</body>
+</html>
